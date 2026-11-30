@@ -21,7 +21,7 @@
   "bugs": {
     "url": "https://github.com/wickra-lib/wickra-copilot/issues"
   },
-  "homepage": "https://github.com/wickra-lib/wickra-copilot",
+  "homepage": "https://copilot.wickra.org",
   "files": [
     "index.js",
     "index.d.ts",

@@ -11,7 +11,7 @@
 
   <name>wickra-copilot</name>
   <description>The deterministic market-context core for the JVM over the Wickra C ABI (FFM/Panama): build a Copilot from a spec, drive it with commands, read back a ranked list of hard facts. The LLM adapter is never exposed over the binding.</description>
-  <url>https://github.com/wickra-lib/wickra-copilot</url>
+  <url>https://copilot.wickra.org</url>
 
   <licenses>
     <license>
