@@ -84,6 +84,7 @@ repository and the documentation site:
 
 - **Repository:** <https://github.com/wickra-lib/wickra-copilot>
 - **Docs** (guides, spec reference, cookbook): <https://copilot.wickra.org>
+- **WebAssembly API page:** <https://copilot.wickra.org/api/wasm>
 - **Runnable example:** [`examples/wasm/`](https://github.com/wickra-lib/wickra-copilot/tree/main/examples/wasm)
 
 Wickra Copilot ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
