@@ -14,7 +14,7 @@
     <Authors>kingchenc</Authors>
     <Description>The deterministic market-context core for .NET over the Wickra C ABI: build a Copilot from a spec, drive it with commands, read back a ranked list of hard facts. The LLM adapter is never exposed over the binding.</Description>
     <PackageLicenseExpression>MIT OR Apache-2.0</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/wickra-lib/wickra-copilot</PackageProjectUrl>
+    <PackageProjectUrl>https://copilot.wickra.org</PackageProjectUrl>
     <RepositoryUrl>https://github.com/wickra-lib/wickra-copilot</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageTags>trading;llm;copilot;microstructure;finance;ffi;native</PackageTags>

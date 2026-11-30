@@ -100,6 +100,7 @@ repository and the documentation site:
 
 - **Repository:** <https://github.com/wickra-lib/wickra-copilot>
 - **Docs** (guides, spec reference, cookbook): <https://copilot.wickra.org>
+- **R API page:** <https://copilot.wickra.org/api/r>
 - **Runnable example:** [`examples/r/`](https://github.com/wickra-lib/wickra-copilot/tree/main/examples/r)
 
 Wickra Copilot ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any

@@ -9,7 +9,7 @@ Description: R bindings for wickra-copilot over its C ABI hub: build a Copilot
     deterministic core is exposed; the LLM adapter is never reachable over the C
     ABI.
 License: MIT + file LICENSE | Apache License 2.0
-URL: https://github.com/wickra-lib/wickra-copilot
+URL: https://copilot.wickra.org, https://github.com/wickra-lib/wickra-copilot
 BugReports: https://github.com/wickra-lib/wickra-copilot/issues
 Encoding: UTF-8
 NeedsCompilation: yes
