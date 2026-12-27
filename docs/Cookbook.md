@@ -5,9 +5,13 @@ protocol; the CLI examples assume you have built the workspace (`cargo build`).
 
 ## Build a context from the CLI
 
+`--spec` takes a file with the spec under the key `spec`. The ones in `golden/specs` are
+bare, so wrap one first; the recipes below use the result:
+
 ```bash
+echo "{\"spec\":$(cat golden/specs/dump.json)}" > dump.json
 cargo run -p wickra-copilot -- context \
-  --spec golden/specs/dump.json --feeds golden/feeds --format json
+  --spec dump.json --feeds golden/feeds --format json
 ```
 
 The `--format json` output is exactly the bytes every binding returns from a
@@ -19,7 +23,7 @@ Instead of a `--feeds` directory of `<SYMBOL>.json` files, pass one JSON object
 `{"SYM": {…FeedSnapshot…}, …}` on stdin:
 
 ```bash
-cargo run -p wickra-copilot -- context --spec golden/specs/dump.json --stdin < feeds.json
+cargo run -p wickra-copilot -- context --spec dump.json --stdin < golden/feeds.json
 ```
 
 ## Ask an LLM to explain the context
@@ -29,7 +33,7 @@ the facts to a provider. Ollama is local and needs no key:
 
 ```bash
 cargo run -p wickra-copilot -- ask \
-  --spec golden/specs/dump.json --feeds golden/feeds \
+  --spec dump.json --feeds golden/feeds \
   --question "Why did BTC just dump?" --provider ollama
 ```
 
@@ -37,7 +41,7 @@ For a hosted provider, export your key first (see [LLM_ADAPTER.md](LLM_ADAPTER.m
 
 ```bash
 export WICKRA_COPILOT_API_KEY="sk-…"
-cargo run -p wickra-copilot -- ask --spec golden/specs/dump.json --feeds golden/feeds \
+cargo run -p wickra-copilot -- ask --spec dump.json --feeds golden/feeds \
   --question "Why did BTC just dump?" --provider openai
 ```
 

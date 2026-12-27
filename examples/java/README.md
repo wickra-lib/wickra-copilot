@@ -1,25 +1,26 @@
 # Wickra Copilot examples — Java
 
-Runnable Java examples for the [Wickra Copilot Java binding](../../bindings/java). The binding reaches the C ABI
-through the Foreign Function & Memory API (JDK 22+), so build the library once
-and point the JVM at it with `-Dnative.lib.dir`:
+`Context.java` builds a context with the [Java binding](../../bindings/java) and prints the
+JSON a prompt would be made from. Build the core and the classes of the binding first:
 
 ```bash
 cargo build -p wickra-copilot-c --release
+mvn -f bindings/java/pom.xml -q package -DskipTests
 ```
 
 ## Run
 
-As the CI examples job runs it, from the repository root:
-
 ```bash
-mvn -f bindings/java/pom.xml -q package -DskipTests
 javac -cp bindings/java/target/classes examples/java/Context.java -d examples/java/out
-java --enable-native-access=ALL-UNNAMED  -Dnative.lib.dir="$PWD/target/release"  -cp "bindings/java/target/classes:examples/java/out" Context
+java --enable-native-access=ALL-UNNAMED -Dnative.lib.dir="$PWD/target/release" \
+     -cp "bindings/java/target/classes:examples/java/out" Context
 ```
+
+Windows wants `;` instead of `:` in the class path. The jar from Maven Central needs no
+`native.lib.dir`.
 
 ## The examples
 
 | Example | What it does |
 |---------|--------------|
-| `Context.java` | A runnable Java example: build a market context through the binding. |
+| `Context.java` | Reads nothing and depends on nothing but the binding. |

@@ -11,25 +11,17 @@
 
 ---
 
-> **▶ Live demo:** all 515 indicators over real Binance market data, computed live in your browser — **[live.wickra.org](https://live.wickra.org)** · zero backend, powered by `wickra-wasm`.
-
 **A local market copilot: an LLM grounded in real order book, liquidation and funding microstructure — for Python. `pip install wickra-copilot` — prebuilt wheels for Linux, macOS and Windows, nothing to compile.**
 
-Python bindings for [`wickra-copilot-core`](https://github.com/wickra-lib/wickra-copilot),
-built with [PyO3] and [maturin]. The surface mirrors every other Wickra binding:
-build a `Copilot` from a spec JSON, drive it with command JSONs, and read back a
-ranked `MarketContext` of hard facts. Only the deterministic core is exposed —
-the LLM adapter is never part of this surface, so the network and API key stay
-out of the binding.
+A model asked why Bitcoin fell will invent a reason. Asked the same with this context in
+the prompt, it has the fall, the liquidations and the funding in figures. The package makes
+the context; which model reads it, and with whose key, is up to you.
 
 ## Install
 
 ```bash
-pip install wickra-copilot
+pip install wickra-copilot     # CPython 3.9 or newer, no dependencies
 ```
-
-Pre-built wheels ship for Linux, macOS and Windows — there is nothing to
-compile and no C library to track down.
 
 ### Building from this repository (contributors)
 
@@ -63,36 +55,27 @@ print(context["facts"][0]["human"])  # BTCUSDT dropped -6.00% over the last 3 ba
 
 ### Surface
 
-- **`Copilot(spec_json)`** builds a copilot from a spec JSON (`""` or `"{}"` for
-  an empty handle whose spec is set later). Raises `ValueError` on a malformed
-  spec.
-- **`copilot.command(cmd_json)`** applies a command JSON (`set_spec`,
-  `build_context`, `facts`, `query`, `reset`, `version`) and returns the response
-  JSON. A bad spec or unknown command comes back in-band as
-  `{"ok": false, "error": ...}`.
-- **`Copilot.version()`** returns the library version.
+For a prompt, join the sentences:
+
+```python
+prompt = "Answer only from these facts:\n" + "\n".join(f["human"] for f in context["facts"])
+```
+
+`Copilot("{}")` starts without a spec; one that cannot be read raises `ValueError`. A
+wrong command raises nothing and gives `{"ok": False, "error": ...}`. All commands, with
+`query` for the facts a question is about, are in
+[ARCHITECTURE.md](https://github.com/wickra-lib/wickra-copilot/blob/main/docs/ARCHITECTURE.md#the-command-protocol).
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of PyO3, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/BENCHMARKS.md).
+The six facts of a hundred symbols are ready in about 0.27 ms, of a thousand in about
+2.5 ms ([BENCHMARKS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/BENCHMARKS.md)).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-copilot>
-- **Docs** (guides, spec reference, cookbook): <https://copilot.wickra.org>
 - **Python API page:** <https://copilot.wickra.org/api/python>
-- **Runnable example:** [`examples/python/`](https://github.com/wickra-lib/wickra-copilot/tree/main/examples/python)
-
-Wickra Copilot ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **Example:** [`examples/python/context.py`](https://github.com/wickra-lib/wickra-copilot/blob/main/examples/python/context.py)
+- **Recipes:** [Cookbook.md](https://github.com/wickra-lib/wickra-copilot/blob/main/docs/Cookbook.md)
 
 ## Security
 

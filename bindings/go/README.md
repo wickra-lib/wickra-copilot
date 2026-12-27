@@ -11,43 +11,29 @@
 
 ---
 
-> **▶ Live demo:** all 515 indicators over real Binance market data, computed live in your browser — **[live.wickra.org](https://live.wickra.org)** · zero backend, powered by `wickra-wasm`.
-
 **A local market copilot: an LLM grounded in real order book, liquidation and funding microstructure — for Go. `go get github.com/wickra-lib/wickra-copilot-go` — over the C ABI via cgo, prebuilt library bundled in the module.**
 
-[Wickra Copilot](https://github.com/wickra-lib/wickra-copilot) grounds a market copilot in real order-book, liquidation and funding microstructure, deriving a deterministic `MarketContext` from feeds. This package is the Go binding: it exposes only the deterministic core over cgo — the LLM adapter is never reachable over the C ABI, so the network and API key stay off this surface.
+For a bot that has to say why the price fell: hand over candles, book, liquidations,
+funding and open interest, and get back what really happened, largest first. The answer to
+the user can come from a model or from the sentences alone.
 
 ## Install
 
-Use the published **`wickra-copilot-go`** module, which bundles the prebuilt C ABI
-library for every platform, so `go get` + `go build` works with no extra steps
-(a C compiler is still required, as the binding uses cgo):
-
 ```bash
-go get github.com/wickra-lib/wickra-copilot-go
+go get github.com/wickra-lib/wickra-copilot-go     # needs cgo and a C compiler
 ```
 
-`wickra-copilot-go` is generated from this directory by the release pipeline: it mirrors
-the Go sources, the vendored C ABI header (`include/wickra_copilot.h`) and the prebuilt
-libraries under `lib/<goos>_<goarch>/`. On Linux/macOS the library path is baked
-in via rpath; on Windows the DLL must be discoverable at run time (next to the
-executable or on `PATH`).
+The module has the core for each platform in it. On Windows ship `wickra_copilot.dll`, from
+its `lib/windows_amd64`, together with your bot.
 
 ### Building from this repository (contributors)
 
-This `bindings/go` directory is the development source. To build it directly,
-compile the C ABI hub and stage the library into the per-platform directory cgo
-links against:
-
 ```bash
 cargo build -p wickra-copilot-c --release
-mkdir -p bindings/go/lib/linux_amd64                    # match your GOOS_GOARCH
-cp target/release/libwickra_copilot.so    bindings/go/lib/linux_amd64/   # Linux
-cp target/release/libwickra_copilot.dylib bindings/go/lib/darwin_arm64/  # macOS (arm64)
-cp target/release/wickra_copilot.dll      bindings/go/lib/windows_amd64/ # Windows
+mkdir -p bindings/go/lib/linux_amd64      # the directory of your GOOS_GOARCH
+cp target/release/libwickra_copilot.so bindings/go/lib/linux_amd64/
+cd bindings/go && go test ./...           # with the library on the loader path
 ```
-
-Then, with the library on the loader path, run `go test ./...` from this directory.
 
 ## Quick start
 
@@ -86,27 +72,22 @@ func main() {
 }
 ```
 
+`New` returns an error for a spec it cannot read. A wrong command gives a nil error and
+`{"ok":false,"error":...}` in `out`; the
+[six commands](https://github.com/wickra-lib/wickra-copilot/blob/main/docs/ARCHITECTURE.md#the-command-protocol)
+are few enough to know by heart.
+
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of cgo over the C ABI, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/BENCHMARKS.md).
+A few hundred thousand symbols a second, whether there are ten of them or a thousand: the
+facts of one do not depend on another
+([BENCHMARKS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/BENCHMARKS.md)).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-copilot>
-- **Docs** (guides, spec reference, cookbook): <https://copilot.wickra.org>
 - **Go API page:** <https://copilot.wickra.org/api/go>
-- **Runnable example:** [`examples/go/`](https://github.com/wickra-lib/wickra-copilot/tree/main/examples/go)
-
-Wickra Copilot ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **Example:** [`examples/go/context.go`](https://github.com/wickra-lib/wickra-copilot/blob/main/examples/go/context.go)
+- **Which words of a question lead to which fact:** [TOOL_CALLING.md](https://github.com/wickra-lib/wickra-copilot/blob/main/docs/TOOL_CALLING.md#the-routing-table)
 
 ## Security
 

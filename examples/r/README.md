@@ -1,11 +1,12 @@
 # Wickra Copilot examples — R
 
-Runnable R examples for the [Wickra Copilot R binding](../../bindings/r). The package compiles a thin
-`.Call` glue layer against the C ABI library, so build the library and install
-the package first (the CI examples job does exactly this):
+`context.R` uses the [R package](../../bindings/r). Install the released one, or this
+checkout's:
 
 ```bash
 cargo build -p wickra-copilot-c --release
+export WKCOPILOT_INC="$PWD/bindings/c/include" WKCOPILOT_LIB="$PWD/target/release"
+export LD_LIBRARY_PATH="$WKCOPILOT_LIB:$LD_LIBRARY_PATH"     # on Windows: PATH
 R CMD INSTALL bindings/r
 ```
 
@@ -19,4 +20,4 @@ Rscript examples/r/context.R
 
 | Example | What it does |
 |---------|--------------|
-| `context.R` | A runnable R example: build a market context through the binding. |
+| `context.R` | Prints the context; `jsonlite::fromJSON` would make a data frame of its facts. |

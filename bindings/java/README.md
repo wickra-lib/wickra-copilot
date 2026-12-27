@@ -11,23 +11,17 @@
 
 ---
 
-> **▶ Live demo:** all 515 indicators over real Binance market data, computed live in your browser — **[live.wickra.org](https://live.wickra.org)** · zero backend, powered by `wickra-wasm`.
-
 **A local market copilot: an LLM grounded in real order book, liquidation and funding microstructure — for Java. `org.wickra:wickra-copilot` — prebuilt native library inside the jar, no JNI, no system dependencies.**
 
-JVM bindings for the `wickra-copilot` deterministic market-context core over its
-C ABI hub, via the Foreign Function & Memory API (Panama / FFM). Build a
-`Copilot` from a spec JSON, drive it with command JSON, read back the
-`MarketContext` — the same protocol as every other binding. Only the
-deterministic core is exposed; the LLM adapter is never reachable over the C ABI,
-so the network and API key stay off this surface.
+What a retrieval step is for documents, this class is for a market: it finds the facts a
+model may use, and nothing else gets into the prompt. It works offline and needs no key;
+the request to the model is made by your own client.
 
 ## Requirements
 
-- JDK 22+ (FFM is stable since JDK 22).
-- The native C ABI library (`wickra_copilot`) built by
-  `cargo build -p wickra-copilot-c --release`. Point the JVM at it with
-  `-Dnative.lib.dir=<dir>` (defaults to the workspace `target/release`).
+- **JDK 22 or later**, for `java.lang.foreign`.
+- `--enable-native-access=ALL-UNNAMED` on the command line, or the JVM warns about the
+  native core.
 
 ## Install
 
@@ -47,8 +41,8 @@ Gradle:
 implementation("org.wickra:wickra-copilot:0.2.3")
 ```
 
-The native library ships prebuilt per platform inside the jar and is
-extracted automatically on first use. There is nothing to compile.
+The jar carries the native core for every platform and unpacks yours at the first use;
+`-Dnative.lib.dir=<dir>` makes it take one you built.
 
 ### Building from this repository (contributors)
 
@@ -73,46 +67,25 @@ try (Copilot copilot = new Copilot(spec)) {
 }
 ```
 
-Run with native access enabled:
-
-```sh
-java --enable-native-access=ALL-UNNAMED -Dnative.lib.dir=../../target/release ...
-```
-
 ### API
 
-| Member | Description |
-|--------|-------------|
-| `new Copilot(specJson)` | Build a copilot from a spec JSON (`IllegalArgumentException` on an invalid spec). |
-| `copilot.command(cmdJson)` | Apply a command JSON (`set_spec`, `build_context`, `facts`, `query`, `reset`, `version`) and return the response JSON. |
-| `Copilot.version()` | The library version. |
-| `copilot.close()` | Free the native handle (`AutoCloseable`). |
-
-Domain errors (a bad spec, an unknown command) come back in-band as
-`{"ok":false,"error":...}`; only unusable arguments and caught panics are
-exceptions.
+`IllegalArgumentException` from the constructor means the spec is no `ContextSpec`. After
+that nothing you send throws: a command the core does not know comes back as a string with
+`"ok":false`. The list of commands is in
+[ARCHITECTURE.md](https://github.com/wickra-lib/wickra-copilot/blob/main/docs/ARCHITECTURE.md#the-command-protocol).
+One `Copilot` remembers the last context, so `query` can follow `build_context` without
+sending the feeds again.
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of the Java Foreign Function & Memory API over the C ABI, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/BENCHMARKS.md).
+From one symbol to a thousand the core goes from about 3.1 µs to about 2.5 ms, six facts
+each ([BENCHMARKS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/BENCHMARKS.md)).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-copilot>
-- **Docs** (guides, spec reference, cookbook): <https://copilot.wickra.org>
 - **Java API page:** <https://copilot.wickra.org/api/java>
-- **Runnable example:** [`examples/java/`](https://github.com/wickra-lib/wickra-copilot/tree/main/examples/java)
-
-Wickra Copilot ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **Example:** [`examples/java/Context.java`](https://github.com/wickra-lib/wickra-copilot/blob/main/examples/java/Context.java)
+- **Why a model cannot change a number here:** [GROUNDING.md](https://github.com/wickra-lib/wickra-copilot/blob/main/docs/GROUNDING.md)
 
 ## Security
 

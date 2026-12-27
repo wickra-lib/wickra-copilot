@@ -1,26 +1,25 @@
 # Fuzzing Wickra Copilot
 
-[`cargo-fuzz`](https://rust-fuzz.github.io/book/cargo-fuzz.html) harnesses for the parsing and stateful entry points of Wickra Copilot. Fuzzing requires a nightly Rust toolchain; CI runs every target for 30 seconds on the family's pinned `nightly-2026-07-01`.
+Feeds come from exchanges and questions from people, so neither can be trusted to have the
+right shape. The targets here, written for
+[cargo-fuzz](https://rust-fuzz.github.io/book/cargo-fuzz.html), send both through the core
+in every wrong shape a fuzzer can think of.
 
 ## Setup
 
 ```bash
 cargo install cargo-fuzz
-rustup toolchain install nightly-2026-07-01
+rustup toolchain install nightly-2026-07-01     # what the fuzz job of ci.yml uses
 ```
-
-The date is the family's fuzz nightly, pinned in `ci.yml`: a rolling `nightly`
-regressed with a codegen ICE unrelated to this code, so every repository moves
-the date together, on purpose.
 
 ## Targets
 
 | Target | What it exercises |
 | --- | --- |
-| `spec_parse` | The spec-parsing path: arbitrary bytes are parsed as a context spec (JSON and TOML) and as a config. |
-| `feed_parse` | The feed-parsing path: arbitrary bytes are parsed as a single `FeedSnapshot` and as a `{ symbol: FeedSnapshot }` universe. |
-| `build_context` | The context builder: a `{spec, feeds}` object is parsed and built. |
-| `query` | The tool router: a `{context, question}` object is parsed and routed. |
+| `spec_parse` | Bytes as a context spec, JSON and TOML, and as the config of the command line tool. |
+| `feed_parse` | Bytes as one `FeedSnapshot` and as a map of them. |
+| `build_context` | A spec and feeds that can be parsed but make no sense together. |
+| `query` | A context and a question, both made up: only kinds and symbols of that context may come back. |
 
 ## Run
 
@@ -32,12 +31,10 @@ cargo +nightly-2026-07-01 fuzz run --target x86_64-unknown-linux-gnu build_conte
 cargo +nightly-2026-07-01 fuzz run --target x86_64-unknown-linux-gnu query
 ```
 
-Each run continues until a crash is found or it is interrupted. A short
-time-boxed smoke run is what CI does:
+Without a limit they search on. With one, as in CI:
 
 ```bash
 cargo +nightly-2026-07-01 fuzz run --target x86_64-unknown-linux-gnu spec_parse -- -max_total_time=30
 ```
 
-The expectation for every target is that it never panics: malformed or
-adversarial input must surface as an `Err` or an in-band error, never a crash.
+What counts as a find is a panic. A feed that is rejected with an `Err` is not one.

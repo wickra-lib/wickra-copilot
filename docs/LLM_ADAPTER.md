@@ -55,15 +55,18 @@ provider.
 ## Usage
 
 ```bash
+# The spec under the key "spec", as the command line tool wants it:
+echo "{\"spec\":$(cat golden/specs/dump.json)}" > dump.json
+
 # Local, offline, no key:
 cargo run -p wickra-copilot -- ask \
-  --spec golden/specs/dump.json --feeds golden/feeds \
+  --spec dump.json --feeds golden/feeds \
   --question "Why did BTC just dump?" --provider ollama
 
 # A hosted provider with your own key:
 export WICKRA_COPILOT_API_KEY="sk-…"
 cargo run -p wickra-copilot -- ask \
-  --spec golden/specs/dump.json --feeds golden/feeds \
+  --spec dump.json --feeds golden/feeds \
   --question "Why did BTC just dump?" --provider openai
 ```
 

@@ -11,37 +11,27 @@
 
 ---
 
-> **▶ Live demo:** all 515 indicators over real Binance market data, computed live in your browser — **[live.wickra.org](https://live.wickra.org)** · zero backend, powered by `wickra-wasm`.
-
 **A local market copilot: an LLM grounded in real order book, liquidation and funding microstructure — for C#. `dotnet add package Wickra.Copilot` — prebuilt native library, no system dependencies.**
 
-.NET bindings for the `wickra-copilot` deterministic market-context core over its
-C ABI hub, via `LibraryImport` P/Invoke. Build a `Copilot` from a spec JSON, drive
-it with command JSON, read back the `MarketContext` — the same protocol as every
-other binding. Only the deterministic core is exposed; the LLM adapter is never
-reachable over the C ABI, so the network and API key stay off this surface.
+Give the chat model in your .NET application something to stand on: measured statements
+about a market, sorted by weight, each with a sentence ready for the prompt. Calling the
+model stays with you; the package has no network code.
 
 ## Install
 
 ```bash
-dotnet add package Wickra.Copilot
+dotnet add package Wickra.Copilot     # .NET 8 or later
 ```
-
-The native library ships prebuilt per platform under `runtimes/<rid>/native/`,
-selected automatically. There is nothing to compile. Targets .NET 8 and later.
 
 ### Requirements
 
-- .NET 8 SDK.
-- The native C ABI library (`wickra_copilot`) built by
-  `cargo build -p wickra-copilot-c --release`. The resolver looks next to the
-  assembly and in the workspace `target/release`.
+The .NET 8 SDK. The native part for each platform is in the package.
 
 ### Building from this repository (contributors)
 
 ```sh
-cargo build -p wickra-copilot-c --release
-dotnet test
+cargo build -p wickra-copilot-c --release     # found in the workspace's target/release
+dotnet test bindings/csharp
 ```
 
 ## Quick start
@@ -63,38 +53,22 @@ Console.WriteLine(Copilot.Version());
 
 ### API
 
-| Member | Description |
-|--------|-------------|
-| `new Copilot(specJson)` | Build a copilot from a spec JSON (`ArgumentException` on an invalid spec). |
-| `copilot.Command(cmdJson)` | Apply a command JSON (`set_spec`, `build_context`, `facts`, `query`, `reset`, `version`) and return the response JSON. |
-| `Copilot.Version()` | The library version. |
-| `copilot.Dispose()` | Free the native handle (`IDisposable`). |
-
-Domain errors (a bad spec, an unknown command) come back in-band as
-`{"ok":false,"error":...}`; only unusable arguments and caught panics are
-exceptions.
+The constructor throws `ArgumentException` on a spec it cannot read. `Command` does not
+throw on a wrong command, it returns `{"ok":false,"error":...}`. Besides `build_context`
+there is `query`, which picks the facts a question is about, and four small ones:
+[ARCHITECTURE.md](https://github.com/wickra-lib/wickra-copilot/blob/main/docs/ARCHITECTURE.md#the-command-protocol).
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of `[LibraryImport]` P/Invoke over the C ABI, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/BENCHMARKS.md).
+The core folds a universe of ten symbols in about 35 µs, a thousand in about 2.5 ms. Next
+to the seconds a model takes to answer that is nothing
+([BENCHMARKS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/BENCHMARKS.md)).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-copilot>
-- **Docs** (guides, spec reference, cookbook): <https://copilot.wickra.org>
 - **C# API page:** <https://copilot.wickra.org/api/csharp>
-- **Runnable example:** [`examples/csharp/`](https://github.com/wickra-lib/wickra-copilot/tree/main/examples/csharp)
-
-Wickra Copilot ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **Example:** [`examples/csharp/Context/Program.cs`](https://github.com/wickra-lib/wickra-copilot/blob/main/examples/csharp/Context/Program.cs)
+- **How to put the facts into a prompt:** [LLM_ADAPTER.md](https://github.com/wickra-lib/wickra-copilot/blob/main/docs/LLM_ADAPTER.md)
 
 ## Security
 

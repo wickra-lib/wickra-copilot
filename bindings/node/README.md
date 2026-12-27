@@ -11,26 +11,17 @@
 
 ---
 
-> **▶ Live demo:** all 515 indicators over real Binance market data, computed live in your browser — **[live.wickra.org](https://live.wickra.org)** · zero backend, powered by `wickra-wasm`.
-
 **A local market copilot: an LLM grounded in real order book, liquidation and funding microstructure — for Node.js. `npm install wickra-copilot` — prebuilt native binary, no system dependencies.**
 
-Node.js bindings for [`wickra-copilot-core`](https://github.com/wickra-lib/wickra-copilot),
-built with [napi-rs]. The surface mirrors every other Wickra binding: build a
-`Copilot` from a spec JSON, drive it with command JSONs, and read back a ranked
-`MarketContext` of hard facts. Only the deterministic core is exposed — the LLM
-adapter is never part of this surface, so the network and API key stay out of the
-binding.
+Put this between your market data and your chat model. It answers *what happened* from the
+numbers; the model only has to explain it. Works with any SDK, since what you pass on is
+an array of sentences.
 
 ## Install
 
 ```bash
-npm install wickra-copilot
+npm install wickra-copilot     # Node.js 22 or newer; x64 and arm64 on Linux, macOS and Windows
 ```
-
-The native addon ships as a prebuilt binary per platform (Linux, macOS,
-Windows — x64 and arm64), selected automatically through optional
-dependencies. There is nothing to compile.
 
 ### Building from this repository (contributors)
 
@@ -59,35 +50,27 @@ console.log(ctx.facts[0].human); // BTCUSDT dropped -6.00% over the last 3 bars.
 
 ### Surface
 
-- **`new Copilot(specJson)`** builds a copilot from a spec JSON (`""` or `"{}"`
-  for an empty handle whose spec is set later). Throws on a malformed spec.
-- **`copilot.command(cmdJson)`** applies a command JSON (`set_spec`,
-  `build_context`, `facts`, `query`, `reset`, `version`) and returns the response
-  JSON. A bad spec or unknown command comes back in-band as
-  `{"ok": false, "error": ...}`.
-- **`copilot.version()`** / **`version()`** return the library version.
+```js
+// Only the facts a question is about; the copilot remembers the context it built last
+const { tool_calls } = JSON.parse(copilot.command(JSON.stringify({ cmd: "query", question: "why did BTC dump?" })));
+// [{ tool: "get_fact", symbol: "BTCUSDT", kind: "price_move" }]
+```
+
+`new Copilot` throws on a spec it cannot read, `command` returns
+`{ ok: false, error }` instead. `build_context` and the others:
+[ARCHITECTURE.md](https://github.com/wickra-lib/wickra-copilot/blob/main/docs/ARCHITECTURE.md#the-command-protocol).
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of napi-rs, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/BENCHMARKS.md).
+About 3.1 µs of native work for one symbol with six facts, so a context per incoming
+question costs the event loop nothing worth counting
+([BENCHMARKS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/BENCHMARKS.md)).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-copilot>
-- **Docs** (guides, spec reference, cookbook): <https://copilot.wickra.org>
 - **Node.js API page:** <https://copilot.wickra.org/api/node>
-- **Runnable example:** [`examples/node/`](https://github.com/wickra-lib/wickra-copilot/tree/main/examples/node)
-
-Wickra Copilot ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **Example:** [`examples/node/context.js`](https://github.com/wickra-lib/wickra-copilot/blob/main/examples/node/context.js)
+- **The six kinds of fact:** [FACTS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/docs/FACTS.md)
 
 ## Security
 
