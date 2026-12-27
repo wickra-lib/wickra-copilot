@@ -12,8 +12,8 @@ outbound HTTPS request to a user-configured endpoint. See
 
 ## Supported versions
 
-Security fixes land on `main` and ship in the next release. `0.2.3` is the
-first published release; no earlier version exists to support.
+Security fixes land on `main` and ship in the next release. `0.2.3` is the current
+release; the ones before it are no longer supported.
 
 | Version | Supported |
 |---------|-----------|
@@ -61,6 +61,19 @@ message). Out of scope: incorrect indicator mathematics (a functional bug, not a
 vulnerability), the correctness or safety of the third-party LLM's output (it is
 not financial advice and is the provider's responsibility), and advisories in
 third-party crates that are already tracked and triaged.
+
+## Before you give it a key
+
+The program will read your provider's API key, so make sure it is the one built here.
+For the crates, wheels, sdist, NuGet package, jar and C ABI archives:
+
+```bash
+gh attestation verify <file> --repo wickra-lib/wickra-copilot
+```
+
+The CLI archives are not attested; `cargo install` builds the same program from the
+crate. [Releases and supply chain](https://docs.wickra.org/Releases-and-Supply-Chain)
+explains the answer, the npm and tag checks, and how dependencies are kept.
 
 ## Vulnerability disclosure (VEX)
 
