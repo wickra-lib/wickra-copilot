@@ -71,7 +71,7 @@ That is the whole context for the crash in [`golden/feeds`](golden/feeds), as th
 
 ## Status
 
-**0.2.3 — the current release.** The deterministic core, the separate LLM
+**0.2.4 — the current release.** The deterministic core, the separate LLM
 adapter, the CLI, all ten language bindings, the byte-exact golden corpus,
 property + fuzz tests, benchmarks and one runnable example per language are in
 place. The command line tool alone comes with `cargo install wickra-copilot`. What

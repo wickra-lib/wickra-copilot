@@ -12,12 +12,12 @@ outbound HTTPS request to a user-configured endpoint. See
 
 ## Supported versions
 
-Security fixes land on `main` and ship in the next release. `0.2.3` is the current
+Security fixes land on `main` and ship in the next release. `0.2.4` is the current
 release; the ones before it are no longer supported.
 
 | Version | Supported |
 |---------|-----------|
-| 0.2.3 (latest) | ✅ |
+| 0.2.4 (latest) | ✅ |
 
 ## API key handling
 

@@ -31,14 +31,14 @@ Maven:
 <dependency>
   <groupId>org.wickra</groupId>
   <artifactId>wickra-copilot</artifactId>
-  <version>0.2.3</version>
+  <version>0.2.4</version>
 </dependency>
 ```
 
 Gradle:
 
 ```kotlin
-implementation("org.wickra:wickra-copilot:0.2.3")
+implementation("org.wickra:wickra-copilot:0.2.4")
 ```
 
 The jar carries the native core for every platform and unpacks yours at the first use;
