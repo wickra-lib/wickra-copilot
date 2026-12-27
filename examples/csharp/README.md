@@ -1,15 +1,13 @@
 # Wickra Copilot examples — C#
 
-Runnable C# examples for the [Wickra Copilot C# binding](../../bindings/csharp). The binding consumes the C ABI
-library through P/Invoke, so build it once before running anything:
+`Context/Program.cs` gives three candles to the [C# binding](../../bindings/csharp) and
+prints what the copilot makes of them. It loads the core of your checkout:
 
 ```bash
 cargo build -p wickra-copilot-c --release
 ```
 
 ## Run
-
-As the CI examples job runs it, from the repository root:
 
 ```bash
 dotnet run --project examples/csharp/Context
@@ -19,4 +17,4 @@ dotnet run --project examples/csharp/Context
 
 | Example | What it does |
 |---------|--------------|
-| `Context/Program.cs` | A runnable .NET example: build a market context through the binding. |
+| `Context/Program.cs` | Prints the version, the context as JSON, and `facts: 1`. |

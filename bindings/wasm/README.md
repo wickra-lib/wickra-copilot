@@ -11,41 +11,31 @@
 
 ---
 
-> **▶ Live demo:** all 515 indicators over real Binance market data, computed live in your browser — **[live.wickra.org](https://live.wickra.org)** · zero backend, powered by `wickra-wasm`.
-
 **A local market copilot: an LLM grounded in real order book, liquidation and funding microstructure — for WASM. `npm install wickra-copilot-wasm` — pure WebAssembly, runs anywhere a modern JS engine does.**
 
-WASM bindings for the `wickra-copilot` deterministic market-context core,
-compiled to WebAssembly with wasm-bindgen. Build a `Copilot` from a spec JSON,
-drive it with command JSON, read back the `MarketContext` — the same protocol as
-every other binding, running in the browser. Only the deterministic core is
-exposed — the LLM adapter is never part of this surface, so the network and API
-key stay out of the binding.
+A page can explain a price move without a server of its own: the exchange's WebSocket
+fills the feeds, this module finds the facts, and the visitor reads them, with or without
+a model behind. There is no key in it that a visitor could copy.
 
-The core is built with `--no-default-features`, so the context folds
-**sequentially** (no rayon thread pool in the browser sandbox) and byte-identical
-to the native parallel build.
+The facts come one symbol after another here, because the module is built without rayon.
+The order of the list does not depend on that, and neither does a single byte of it.
 
 ## Install
 
 ```bash
-npm install wickra-copilot-wasm
+npm install wickra-copilot-wasm     # wasm-pack's bundler build, for Vite or webpack
 ```
 
 ### Building from this repository (contributors)
 
 ```bash
-wasm-pack build --target web
+wasm-pack build --target web      # into pkg/, for a page that awaits init() itself
 ```
-
-This emits `pkg/` with the `.wasm` module and JS glue.
 
 ## Quick start
 
 ```js
-import init, { Copilot, version } from "wickra-copilot-wasm";
-
-await init();
+import { Copilot, version } from "wickra-copilot-wasm";
 
 const spec = JSON.stringify({ symbols: ["BTCUSDT"], lookback: 3, facts: ["price_move"] });
 const feeds = { BTCUSDT: { symbol: "BTCUSDT", candles: [
@@ -63,32 +53,22 @@ console.log(version());
 
 ### API
 
-| Member | Description |
-|--------|-------------|
-| `new Copilot(specJson)` | Build a copilot from a spec JSON (throws on an invalid spec). |
-| `copilot.command(cmdJson)` | Apply a command JSON (`set_spec`, `build_context`, `facts`, `query`, `reset`, `version`) and return the response JSON. |
-| `copilot.version()` / `version()` | The library version. |
+A spec it cannot read makes the constructor throw. A wrong command does not: look for
+`ok: false` in the answer. With `{ cmd: "query", question }` the visitor's own words pick
+the facts, and `copilot.free()` gives the memory back. All commands:
+[ARCHITECTURE.md](https://github.com/wickra-lib/wickra-copilot/blob/main/docs/ARCHITECTURE.md#the-command-protocol).
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of wasm-bindgen, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/BENCHMARKS.md).
+Natively one symbol costs about 3.1 µs. In a browser it has not been measured; the figures
+there are for the parallel build, and this one has a single thread
+([BENCHMARKS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/BENCHMARKS.md)).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-copilot>
-- **Docs** (guides, spec reference, cookbook): <https://copilot.wickra.org>
-- **Runnable example:** [`examples/wasm/`](https://github.com/wickra-lib/wickra-copilot/tree/main/examples/wasm)
-
-Wickra Copilot ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **WebAssembly API page:** <https://copilot.wickra.org/api/wasm>
+- **A page with the facts in a table:** [`examples/wasm/context.html`](https://github.com/wickra-lib/wickra-copilot/blob/main/examples/wasm/context.html)
+- **What the core does not do:** [ARCHITECTURE.md](https://github.com/wickra-lib/wickra-copilot/blob/main/docs/ARCHITECTURE.md#the-llm-boundary)
 
 ## Security
 

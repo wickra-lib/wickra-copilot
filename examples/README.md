@@ -3,13 +3,12 @@
 A runnable "build a market context" example in every language. Each one builds a
 copilot from the same spec (a single `price_move` fact over a 3-bar lookback),
 feeds an inline three-bar dump (`100 → 97 → 94` on `BTCUSDT`) and prints the
-version and the resulting `MarketContext`. The examples are self-contained: the
-spec and feeds are inline, so there is no shared `data/` directory to load (the
-cross-language golden fixtures live in [`../golden/`](../golden)).
+version and the resulting `MarketContext`.
+
+What it finds is one fact, `BTCUSDT dropped -6.00% over the last 3 bars.` Run the
+commands from the repository root.
 
 ## Rust — `examples/rust/`
-
-As the CI examples job runs it, from the repository root:
 
 ```bash
 cargo run -q --manifest-path examples/rust/Cargo.toml
@@ -17,14 +16,12 @@ cargo run -q --manifest-path examples/rust/Cargo.toml
 
 | Example | What it does |
 | --- | --- |
-| `src/main.rs` | A runnable Rust example: build a market context with the native `build_context` API and print it. |
+| `src/main.rs` | Skips the JSON commands: `build_context(&feeds, &spec)` returns a `MarketContext`. |
 
 ## C / C++ — `examples/c/`
 
-Build the library first (`cargo build -p wickra-copilot-c --release`), then build and run
-the examples via CMake, as the CI C ABI job does:
-
 ```bash
+cargo build -p wickra-copilot-c --release
 cmake -S examples/c -B examples/c/build
 cmake --build examples/c/build --config Release
 ctest --test-dir examples/c/build -C Release --output-on-failure
@@ -32,36 +29,32 @@ ctest --test-dir examples/c/build -C Release --output-on-failure
 
 | Example | What it does |
 | --- | --- |
-| `context.c` | A minimal C example: build a market context through the wickra-copilot C ABI. |
-| `context.cpp` | A minimal C++ example: build a market context, then ask the same question against the stored context and against the context passed inline -- both through the C++ hull. |
+| `context.c` | Builds the context and prints it. |
+| `context.cpp` | Also asks a question, once of the copilot that built the context and once of a fresh one that is handed it, and compares the two answers. |
 
 ## C# — `examples/csharp/`
 
-As the CI examples job runs it, from the repository root:
-
 ```bash
+cargo build -p wickra-copilot-c --release
 dotnet run --project examples/csharp/Context
 ```
 
 | Example | What it does |
 | --- | --- |
-| `Context/Program.cs` | A runnable .NET example: build a market context through the binding. |
+| `Context/Program.cs` | Counts the facts with `System.Text.Json`. |
 
 ## Go — `examples/go/`
 
-As the CI examples job runs it, from the repository root:
-
 ```bash
+cargo build -p wickra-copilot-c --release      # then stage it, see examples/go/README.md
 cd examples/go && go run .
 ```
 
 | Example | What it does |
 | --- | --- |
-| `context.go` | A runnable Go example: build a market context through the binding. |
+| `context.go` | Sends the feeds as one raw string. |
 
 ## R — `examples/r/`
-
-As the CI examples job runs it, from the repository root:
 
 ```bash
 R CMD INSTALL bindings/r
@@ -70,40 +63,37 @@ Rscript examples/r/context.R
 
 | Example | What it does |
 | --- | --- |
-| `context.R` | A runnable R example: build a market context through the binding. |
+| `context.R` | Needs no JSON package: the command is pasted together. |
 
 ## Java — `examples/java/`
 
-As the CI examples job runs it, from the repository root:
-
 ```bash
+cargo build -p wickra-copilot-c --release
 mvn -f bindings/java/pom.xml -q package -DskipTests
 javac -cp bindings/java/target/classes examples/java/Context.java -d examples/java/out
-java --enable-native-access=ALL-UNNAMED  -Dnative.lib.dir="$PWD/target/release"  -cp "bindings/java/target/classes:examples/java/out" Context
+java --enable-native-access=ALL-UNNAMED -Dnative.lib.dir="$PWD/target/release" \
+     -cp "bindings/java/target/classes:examples/java/out" Context
 ```
 
 | Example | What it does |
 | --- | --- |
-| `Context.java` | A runnable Java example: build a market context through the binding. |
+| `Context.java` | Two string constants and a `try` that frees the copilot. |
 
 ## Python — `examples/python/`
 
-As the CI examples job runs it, from the repository root:
-
 ```bash
-python -m pip install --require-hashes -r .github/requirements/ci-dev-py3.txt
-( cd bindings/python && maturin build --release --out dist )
-python -m pip install --no-index --find-links bindings/python/dist wickra-copilot
+pip install wickra-copilot
 python examples/python/context.py
 ```
 
 | Example | What it does |
 | --- | --- |
-| `context.py` | A runnable Python example: build a market context through the binding. |
+| `context.py` | Keeps spec and feeds as dicts. |
 
 ## Node.js — `examples/node/`
 
-As the CI examples job runs it, from the repository root:
+`package.json` there takes `wickra-copilot` from `../../bindings/node`, so the addon comes
+first:
 
 ```bash
 ( cd bindings/node && npm install --no-audit --no-fund && npx napi build --platform --release )
@@ -113,27 +103,24 @@ node examples/node/context.js
 
 | Example | What it does |
 | --- | --- |
-| `context.js` | A runnable Node.js example: build a market context through the binding. |
+| `context.js` | Prints the JSON as it comes and the number of facts in it. |
 
 ## WASM — `examples/wasm/`
 
-Build the WASM package, serve the repository root, and open the page in a browser;
-the module script inside it is what runs (CI parses it with `node --check`):
-
 ```bash
 wasm-pack build bindings/wasm --target web
-python -m http.server 8000     # then open http://localhost:8000/examples/wasm/
+python -m http.server 8000     # then open http://localhost:8000/examples/wasm/context.html
 ```
 
 | Example | What it does |
 | --- | --- |
-| `context.html` | A runnable example against this binding. |
+| `context.html` | Shows the facts in a table and routes a question to them. |
 
 ## Example datasets
 
-The examples are self-contained: the spec and the input are inline, so there is
-no shared `data/` directory to load. The cross-language golden fixtures, which
-every binding is checked against byte for byte, live in [`../golden/`](../golden).
+There is none: three bars fit into the source. Forty of them for each of two symbols, with
+book, trades, funding, open interest and liquidations, are in
+[`../golden/feeds/`](../golden/feeds).
 
 ## Asking a model
 

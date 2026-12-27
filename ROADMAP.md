@@ -2,13 +2,13 @@
 
 `wickra-copilot` is built out in phases, mirroring the proven structure of the
 Wickra exchange, backtester, terminal, screener, X-ray and radar repos. Each phase
-lands as reviewed, CI-green pull requests. Status below is updated as phases
-complete.
+lands as reviewed, CI-green pull requests. They are released, with one part open: the
+desktop front-end of phase 3.
 
 ## Phases
 
 0. **Scaffold** — workspace, governance, supply-chain config, `.github`
-   scaffolding. *In progress.*
+   scaffolding.
 1. **`wickra-copilot-core`** — the `ContextSpec`, the feed model, the six facts
    (price move, order-book imbalance, liquidation cluster, funding flip, OI
    change, volatility spike), the deterministic `FactBuilder` into a

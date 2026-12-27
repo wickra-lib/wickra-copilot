@@ -11,48 +11,32 @@
 
 ---
 
-> **▶ Live demo:** all 515 indicators over real Binance market data, computed live in your browser — **[live.wickra.org](https://live.wickra.org)** · zero backend, powered by `wickra-wasm`.
-
 **A local market copilot: an LLM grounded in real order book, liquidation and funding microstructure — for R. `install.packages("wickracopilot", repos = "https://wickra-lib.r-universe.dev")` — over the C ABI via `.Call`, prebuilt library fetched on install.**
 
-R bindings for the `wickra-copilot` deterministic market-context core, over its C
-ABI hub (`.Call`). Build a copilot from a spec JSON, drive it with command JSON,
-read back the `MarketContext` — the same protocol as the CLI and every other
-binding. Only the deterministic core is exposed; the LLM adapter is never
-reachable over the C ABI, so the network and API key stay off this surface.
+A daily market note in R Markdown writes itself up to the comment: this package supplies
+the statements about price, book, liquidations and funding as text, computed and not
+generated.
 
 ## Install
-
-From r-universe:
 
 ```r
 install.packages("wickracopilot", repos = "https://wickra-lib.r-universe.dev")
 ```
 
-The package's `configure` downloads the prebuilt C ABI library for this exact
-version from the GitHub release and bundles it, so an ordinary install needs
-nothing but a C toolchain (Rtools on Windows) for the thin `.Call` glue layer. To
-build against a local checkout instead, point it at the header and library with
-the environment variables below.
-
 ### Requirements
 
-The package compiles against the `wickra-copilot` C ABI. Point the build at the
-header and library with two environment variables (set by CI / the installer):
-
-- `WKCOPILOT_INC` — the directory holding `wickra_copilot.h` (i.e. `bindings/c/include`).
-- `WKCOPILOT_LIB` — the directory holding the built shared library (i.e. the
-  Cargo `target/release` after `cargo build -p wickra-copilot-c --release`).
-
-At run time the loader finds the shared library via `PATH` (Windows) or
-`LD_LIBRARY_PATH` / `DYLD_LIBRARY_PATH` (Linux/macOS).
+R 4.1 or later and a C compiler, on Windows Rtools. The core of the same version is
+downloaded during the installation.
 
 ### Building from this repository (contributors)
+
+In `bindings/r`. `WKCOPILOT_INC` and `WKCOPILOT_LIB` name the folders of the header and of
+the core you built; with them nothing is downloaded:
 
 ```sh
 cargo build -p wickra-copilot-c --release
 WKCOPILOT_INC=../c/include WKCOPILOT_LIB=../../target/release R CMD INSTALL .
-Rscript tests/run_tests.R
+Rscript tests/run_tests.R     # target/release on LD_LIBRARY_PATH, DYLD_LIBRARY_PATH or PATH
 ```
 
 ## Quick start
@@ -75,36 +59,21 @@ cat(wkcopilot_version(), "\n")
 
 ### API
 
-| Function | Description |
-|----------|-------------|
-| `wkcopilot_new(spec_json)` | Build a copilot from a spec JSON (errors on an invalid spec). |
-| `wkcopilot_command(copilot, cmd_json)` | Apply a command JSON (`set_spec`, `build_context`, `facts`, `query`, `reset`, `version`) and return the response JSON. |
-| `wkcopilot_version()` | The library version. |
-
-The handle is an external pointer with a finalizer, so it is freed
-automatically. Domain errors (a bad spec, an unknown command) come back in-band
-as `{"ok":false,"error":...}`; only unusable arguments and caught panics raise.
+Those three functions are the package. `wkcopilot_new` stops on a spec it cannot read; a
+wrong command comes back as `{"ok":false,"error":...}`. R frees the copilot when nothing
+refers to it any more. What else a command can be:
+[ARCHITECTURE.md](https://github.com/wickra-lib/wickra-copilot/blob/main/docs/ARCHITECTURE.md#the-command-protocol).
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of R's native `.Call` interface over the C ABI, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/BENCHMARKS.md).
+About 35 µs in the core for ten symbols and all six facts
+([BENCHMARKS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/BENCHMARKS.md)).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-copilot>
-- **Docs** (guides, spec reference, cookbook): <https://copilot.wickra.org>
-- **Runnable example:** [`examples/r/`](https://github.com/wickra-lib/wickra-copilot/tree/main/examples/r)
-
-Wickra Copilot ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **R API page:** <https://copilot.wickra.org/api/r>
+- **Example:** [`examples/r/context.R`](https://github.com/wickra-lib/wickra-copilot/blob/main/examples/r/context.R)
+- **Formulas behind the sentences:** [FACTS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/docs/FACTS.md#the-six-kinds)
 
 ## Security
 

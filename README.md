@@ -17,7 +17,7 @@
 [![R-universe](https://raw.githubusercontent.com/wickra-lib/.github/main/profile/badges/wickra-copilot/r-universe.svg)](https://wickra-lib.r-universe.dev)
 [![License: MIT OR Apache-2.0](https://raw.githubusercontent.com/wickra-lib/.github/main/profile/badges/wickra-copilot/license.svg)](#license)
 [![OpenSSF Scorecard](https://raw.githubusercontent.com/wickra-lib/.github/main/profile/badges/wickra-copilot/scorecard.svg)](https://scorecard.dev/viewer/?uri=github.com/wickra-lib/wickra-copilot)
-[![OpenSSF Best Practices](https://raw.githubusercontent.com/wickra-lib/.github/main/profile/badges/wickra-copilot/best-practices.svg)](https://www.bestpractices.dev)
+[![OpenSSF Best Practices](https://raw.githubusercontent.com/wickra-lib/.github/main/profile/badges/wickra-copilot/best-practices.svg)](https://www.bestpractices.dev/projects/18850)
 [![Build provenance](https://raw.githubusercontent.com/wickra-lib/.github/main/profile/badges/wickra-copilot/provenance.svg)](https://github.com/wickra-lib/wickra-copilot/attestations)
 [![Docs](https://raw.githubusercontent.com/wickra-lib/.github/main/profile/badges/wickra-copilot/docs.svg)](https://copilot.wickra.org)
 [![Verified across 10 languages](https://raw.githubusercontent.com/wickra-lib/.github/main/profile/badges/wickra-copilot/verified.svg)](golden/)
@@ -27,11 +27,7 @@
 
 **A local market copilot: an LLM grounded in real order book, liquidation and funding microstructure — the trading assistant that cannot hallucinate the facts.**
 
-> **▶ Live demos:** the backtester compiled to WebAssembly, an equity curve building bar by bar — **[backtest-live.wickra.org](https://backtest-live.wickra.org)**;
-> one StrategySpec side by side in Python, Rust, JS and Go — **[playground.wickra.org](https://playground.wickra.org)**;
-> all 515 indicators of the core over a real Binance feed — **[live.wickra.org](https://live.wickra.org)**. Zero backend, all of them.
-
-**Part of the [Wickra ecosystem](#ecosystem):** the same data-driven core and ten-language binding surface also power [wickra-exchange](https://github.com/wickra-lib/wickra-exchange), [wickra-backtest](https://github.com/wickra-lib/wickra-backtest), [wickra-terminal](https://github.com/wickra-lib/wickra-terminal) and 20 more — see [the full list](https://github.com/wickra-lib).
+How a context is built in your language is on **[copilot.wickra.org](https://copilot.wickra.org)**, what each fact measures in [`docs/FACTS.md`](docs/FACTS.md). For indicators beyond the six facts see [docs.wickra.org](https://docs.wickra.org/Indicators-Overview).
 
 Wickra Copilot is one data-driven core, [`wickra-copilot-core`](crates/copilot-core): a
 serde `ContextSpec` is folded over real microstructure feeds ([`wickra-core`](https://github.com/wickra-lib/wickra)
@@ -60,45 +56,49 @@ Node.js, WASM, C, C++, C#, Go, Java and R**, with a reference CLI.
   key over their endpoints. No vendor lock-in.
 - **Read-only** — it reads market data and asks questions; it never places orders.
 
-```bash
-# Build the market context from a spec + a per-symbol feed directory,
-# and print its derived facts (the same bytes every binding returns):
-cargo run -p wickra-copilot -- context --spec golden/specs/dump.json --feeds golden/feeds --format json
-
-# Human-readable list of facts:
-cargo run -p wickra-copilot -- context --spec golden/specs/dump.json --feeds golden/feeds
+```text
+kind                symbol          value  human
+LiquidationCluster  BTCUSDT  3968000.0000  BTCUSDT saw 3968000.00 notional liquidated (long-dominated).
+PriceMove           BTCUSDT       -6.4374  BTCUSDT dropped -6.44% over the last 20 bars.
+OiChange            BTCUSDT       -4.0000  BTCUSDT open interest fell -4.00% over the window.
+OrderbookImbalance  BTCUSDT       -0.4444  BTCUSDT order book is ask-heavy (imbalance -0.44).
+FundingFlip         BTCUSDT       -0.0002  BTCUSDT funding flipped to negative (-0.0002).
+5 fact(s), 1 symbol(s) scanned
 ```
+
+That is the whole context for the crash in [`golden/feeds`](golden/feeds), as the
+[quickstart](#quickstart) prints it.
 
 ## Status
 
-**0.2.3 — the current release.** The deterministic core, the separate LLM
+**0.2.4 — the current release.** The deterministic core, the separate LLM
 adapter, the CLI, all ten language bindings, the byte-exact golden corpus,
 property + fuzz tests, benchmarks and one runnable example per language are in
-place and green across the full CI matrix (10 languages × 3 OS); What comes next
-is in [ROADMAP.md](ROADMAP.md).
+place. The command line tool alone comes with `cargo install wickra-copilot`. What
+comes next is in [ROADMAP.md](ROADMAP.md).
 
 ## Documentation
 
 - [Architecture](ARCHITECTURE.md) — the deterministic core, the fact boundary, the LLM adapter, the binding surface.
-- Fact & spec reference, the grounding rationale, and per-binding quickstarts under [`docs/`](docs); one runnable example per language under [`examples/`](examples).
-- [ROADMAP.md](ROADMAP.md) · [BENCHMARKS.md](BENCHMARKS.md) · [THREAT_MODEL.md](THREAT_MODEL.md) · [SECURITY.md](SECURITY.md).
+- [Facts](docs/FACTS.md) — the six kinds, their formulas and from which value on each is reported.
+- [Grounding](docs/GROUNDING.md) and [tool calling](docs/TOOL_CALLING.md) — how a question is matched with facts before a model sees either.
+- [Cookbook](docs/Cookbook.md) — recipes for the command line and for a binding.
 
 ## Quickstart
 
 ```bash
-# Build the market context from a spec + a per-symbol feed directory,
-# and print its derived facts (the same bytes every binding returns):
-cargo run -p wickra-copilot -- context --spec golden/specs/dump.json --feeds golden/feeds --format json
+# The command line tool wants the spec under the key "spec":
+echo "{\"spec\":$(cat golden/specs/dump.json)}" > dump.json
 
-# Human-readable list of facts:
-cargo run -p wickra-copilot -- context --spec golden/specs/dump.json --feeds golden/feeds
+# The facts as a table; with --format json the same bytes every binding returns:
+cargo run -p wickra-copilot -- context --spec dump.json --feeds golden/feeds
 
 # Build the context and ask a local LLM to explain it (Ollama, no API key):
-cargo run -p wickra-copilot -- ask --spec golden/specs/dump.json --feeds golden/feeds \
+cargo run -p wickra-copilot -- ask --spec dump.json --feeds golden/feeds \
   --question "Why did BTC just dump?" --provider ollama
 ```
 
-`--spec` is a `ContextSpec`; feeds are read either from `--feeds <dir>` (one
+`--spec` is a file `{"spec": <ContextSpec>}`, JSON or TOML; feeds are read either from `--feeds <dir>` (one
 `<SYMBOL>.json` `FeedSnapshot` per symbol) or as one JSON object from `--stdin`.
 The `context` subcommand is fully deterministic and offline; `ask` adds the LLM
 adapter on top.
@@ -154,8 +154,8 @@ on your machine. See [docs/LLM_ADAPTER.md](docs/LLM_ADAPTER.md).
 
 ## Use in any language
 
-The same `Copilot` handle — construct from a JSON spec, drive with
-`command(json) -> json`, read `version` — is reachable from every binding:
+What the command line tool prints with `--format json`, a binding returns as a string. In
+Python the three bars of a fall become one sentence:
 
 ```python
 import json
@@ -172,9 +172,12 @@ context = json.loads(copilot.command(json.dumps({"cmd": "build_context", "feeds"
 # context is a JSON MarketContext: {"facts":[{"kind":"price_move","symbol":"BTCUSDT",...}],...}
 ```
 
-The C ABI hub (`bindings/c`) backs C, C++, C#, Go, Java and R; Rust, Python,
-Node.js and WASM are native. See each `bindings/<lang>/README.md` and the runnable
-[`examples/`](examples).
+Install lines and a first program for your language: [Python](bindings/python/README.md),
+[Node.js](bindings/node/README.md), [WebAssembly](bindings/wasm/README.md),
+[C and C++](bindings/c/README.md), [C#](bindings/csharp/README.md),
+[Go](bindings/go/README.md), [Java](bindings/java/README.md), [R](bindings/r/README.md); in
+Rust it is `cargo add wickra-copilot-core`. The `ask` part, with its key and its network,
+exists in Rust alone, as the command line tool and the crate `wickra-copilot-llm`.
 
 ## Project layout
 
@@ -196,11 +199,10 @@ cargo build --workspace
 cargo test  --workspace --all-features
 cargo test  --workspace --no-default-features   # sequential build path
 cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo run -p wickra-copilot -- context --spec golden/specs/dump.json --feeds golden/feeds --format json
 ```
 
-Each binding builds from its own directory — see the per-binding READMEs under
-`bindings/`.
+C, C++, C#, Go, Java and R need `cargo build -p wickra-copilot-c --release` before their
+own build; the commands are in each binding's README.
 
 ## Testing
 
@@ -216,71 +218,48 @@ Run the suites with the commands in
   binding.
 - **`wickra-copilot-llm`** — offline only: the rendered prompt bytes and the
   API-key redaction. The model's answer is never part of any test.
-- **Every binding** asserts the *same* golden bytes and the same operating-mode
-  equivalence. That is the whole cross-language claim, so it is checked the
-  same way in each one rather than approximated per language: Python with
+- **Every binding** builds the five contexts of [`golden/`](golden) to the byte and
+  answers a `query` alike from a stored and from an inline context: Python with
   pytest (and a plain runner on 3.9), Node with `node --test`, WASM through
   the nodejs build, C and C++ through `ctest`, C# with `dotnet test`, Go with
   `go test`, Java with JUnit, and R with the shipped `tests/smoke.R` plus the
   repository's `run_tests.R`.
-- **Examples** — every example under `examples/` runs in CI and is held to the
-  version and the facts it prints; `examples/ask` compiles in CI and runs only
-  locally, since it talks to a model.
+- **Examples** — CI runs them and looks for their version and their fact, but parses
+  the web page without opening it. `examples/ask` is only compiled there, since it
+  talks to a model.
 - **Fuzz** — `fuzz/` holds libFuzzer targets over spec parsing, feed parsing,
   the command envelope and the query; CI runs each for a short smoke.
 
 ## Requirements
 
-- **Rust 1.87+** — the workspace MSRV; the Node binding needs **Rust 1.88**.
-- **Python 3.9+** — the Python binding.
-- **Node 22+** — the Node binding.
-- **Go 1.23+** — the Go binding.
-- **Java 22+** — the Java binding.
-- **R 4.1+** — the R package.
-- **.NET 8+** — the C# binding.
-- A **C11 / C++17** compiler with CMake 3.15+ for the C and C++ examples.
-- The LLM `ask` path additionally needs a reachable provider: a local Ollama
-  server, or an API key for OpenAI / Claude / Gemini.
-
-See each `bindings/<lang>/README.md` for the per-language build and install.
+- To build everything: **Rust 1.87**, or 1.88 with the Node.js binding.
+- Per binding: Python 3.9, Node.js 22, Go 1.23, Java 22, R 4.1 or .NET 8, or later;
+  for the C and C++ examples a C11 / C++17 compiler with CMake 3.15.
+- For `ask`, a provider that answers: a local Ollama server, or an API key for
+  OpenAI / Claude / Gemini.
 
 ## Benchmarks
 
-`crates/copilot-bench` measures `build_context` scaling by universe size and
-lookback, parallel vs sequential. See [BENCHMARKS.md](BENCHMARKS.md).
+All six facts for one symbol take about 3.1 µs, for a thousand symbols about 2.5 ms. What
+`ask` costs beyond that is the model's own time. How it was measured:
+[BENCHMARKS.md](BENCHMARKS.md).
 
 ## Ecosystem
 
-Part of the [Wickra](https://github.com/wickra-lib/wickra) family — each one a
-data-driven core with a CLI and the same ten-language binding surface:
+The feeds are plain JSON, so any recorder can fill them. The shape follows
+[**wickra-exchange**](https://github.com/wickra-lib/wickra-exchange), which reads trades,
+order books, funding, open interest and liquidations from ten exchanges. The volatility
+fact takes its standard deviation from the registry of
+[**wickra-backtest**](https://github.com/wickra-lib/wickra-backtest).
 
-- [**wickra**](https://github.com/wickra-lib/wickra) — main library (Rust core + Python / Node.js / WASM bindings + a C ABI for C / C++ / C# / Go / Java / R)
-- [**wickra-playground**](https://github.com/wickra-lib/wickra-playground) — a polyglot strategy playground: one StrategySpec live side by side in Python, Rust, JS and Go, entirely in the browser
-- [**wickra-exchange**](https://github.com/wickra-lib/wickra-exchange) — unified market-data + execution across ten crypto exchanges
-- [**wickra-backtest**](https://github.com/wickra-lib/wickra-backtest) — event-driven backtester over the Wickra core
-- [**wickra-terminal**](https://github.com/wickra-lib/wickra-terminal) — the trading terminal: a TUI and a browser renderer over the stack
-- [**wickra-screener**](https://github.com/wickra-lib/wickra-screener) — parallel multi-symbol screening over 495 streaming indicators
-- [**wickra-xray**](https://github.com/wickra-lib/wickra-xray) — market-microstructure explorer: footprint, order-book heatmap, liquidation map, funding/OI divergence
-- [**wickra-radar**](https://github.com/wickra-lib/wickra-radar) — perp-universe alert radar: OI delta, funding flip, book imbalance, liquidation clusters, OI/price divergence
-- [**wickra-shazam**](https://github.com/wickra-lib/wickra-shazam) — match an asset's current microstructure fingerprint against its entire history
-- [**wickra-benchmark**](https://github.com/wickra-lib/wickra-benchmark) — reproducible, golden-verified benchmark suite — recompute any (strategy, dataset, report) in ten languages and confirm it byte-for-byte
-- [**wickra-strategy-ci**](https://github.com/wickra-lib/wickra-strategy-ci) — Jest for trading strategies: golden-pin the report, catch regressions in CI, property-test against fuzzed data
-- [**wickra-verify**](https://github.com/wickra-lib/wickra-verify) — confirm or refute a claimed backtest report against its strategy and data, in ten languages
-- [**wickra-proof**](https://github.com/wickra-lib/wickra-proof) — Proof-of-Backtest: deterministic (spec, data) → report + blake3 hash, recomputable byte-for-byte in ten languages
-- [**wickra-zk**](https://github.com/wickra-lib/wickra-zk) — prove a backtest zero-knowledge — on-chain-verifiable performance without revealing the data or the strategy
-- [**wickra-impact**](https://github.com/wickra-lib/wickra-impact) — the backtester that knows you would have moved the market: agent-based fills on the real historical L2 order book
-- [**wickra-darwin**](https://github.com/wickra-lib/wickra-darwin) — evolutionary strategy search at millions of backtests per second, mutating and crossing JSON specs across the 495-indicator space
-- [**wickra-gym**](https://github.com/wickra-lib/wickra-gym) — a Gymnasium-compatible, microstructure-aware backtest environment with O(1) steps for deterministic RL rollouts
-- [**wickra-feature-store**](https://github.com/wickra-lib/wickra-feature-store) — OHLCV and microstructure streams into ML-ready feature matrices over 495 O(1) streaming indicators
-- [**wickra-genome**](https://github.com/wickra-lib/wickra-genome) — a vector database of the whole market: every asset a 495-dim live vector, for similarity search, clustering and anomaly detection
-- [**wickra-timemachine**](https://github.com/wickra-lib/wickra-timemachine) — scrub the whole market like a video — every symbol, full order book, rewound to any moment via deterministic re-fold
-- [**wickra-synth**](https://github.com/wickra-lib/wickra-synth) — deterministic synthetic market microstructure: OHLCV, order book, trades and funding from a single seed
-- [**wickra-compile**](https://github.com/wickra-lib/wickra-compile) — compile a strategy spec into a standalone deployable: a WASM module, a self-contained binary, or a `no_std` artifact
-- [**wickra-embed**](https://github.com/wickra-lib/wickra-embed) — allocation-free, `no_std` streaming indicators for bare-metal and HFT, byte-for-byte identical to the core
-- [**wickra-pico**](https://github.com/wickra-lib/wickra-pico) — the O(1) indicator core running bare-metal on a $5 Raspberry Pi Pico — the LED blinks on the EMA cross
+Two neighbours look at the same data without a language model:
 
-Docs at [docs.wickra.org](https://docs.wickra.org); the marketing site and
-in-browser demo at [wickra.org](https://wickra.org).
+- [**wickra-radar**](https://github.com/wickra-lib/wickra-radar) — raises an alert when a
+  funding rate flips or open interest jumps, instead of waiting for your question.
+- [**wickra-xray**](https://github.com/wickra-lib/wickra-xray) — shows footprint, book and
+  liquidations as pictures.
+
+The other projects are listed at [github.com/wickra-lib](https://github.com/wickra-lib).
 
 ## Contributing
 

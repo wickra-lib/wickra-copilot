@@ -11,33 +11,24 @@
 
 ---
 
-> **▶ Live demo:** all 515 indicators over real Binance market data, computed live in your browser — **[live.wickra.org](https://live.wickra.org)** · zero backend, powered by `wickra-wasm`.
-
 **A local market copilot: an LLM grounded in real order book, liquidation and funding microstructure — for C / C++. `cargo build -p wickra-copilot-c --release` — a prebuilt shared/static library plus a generated `wickra_copilot.h`, no system dependencies.**
 
-The C ABI is the hub every C-capable language (C, C++, C#, Go, Java, R) links
-against. It exposes `wickra-copilot-core` as a tiny, JSON-shaped surface built as both a
-`cdylib` (dynamic library) and a `staticlib`. Only the deterministic core is
-exposed — the LLM adapter (`wickra-copilot-llm`) is never reachable over the FFI, so the
-network and API key stay off this surface entirely.
+Turn order book, liquidations and funding into sentences that are true, for a prompt you
+send yourself. This library opens no connection and takes no API key; the model is your
+program's business.
 
 ## Install
 
-Grab the prebuilt header + library for your platform from the
-[GitHub releases](https://github.com/wickra-lib/wickra-copilot/releases) — each archive
-has `wickra_copilot.h`, the C++ wrapper where the binding ships one, and the shared/static
-library — or build from source:
-
 ```bash
+# wickra-copilot-c-<target>.tar.gz with both headers, shared and static library:
+#   https://github.com/wickra-lib/wickra-copilot/releases
+# or from a checkout, into target/release/:
 cargo build -p wickra-copilot-c --release
-# -> target/release/libwickra_copilot.{so,dylib} or wickra_copilot.dll (+ import lib) + a staticlib
 ```
-
-Then compile against the header and link the library.
 
 ## Quick start
 
-[`examples/c/context.c`](https://github.com/wickra-lib/wickra-copilot/blob/main/examples/c/context.c) is the runnable example the CI smoke job executes; in full:
+[`examples/c/context.c`](https://github.com/wickra-lib/wickra-copilot/blob/main/examples/c/context.c) lets the core notice a fall from 100 to 94:
 
 ```c
 /* A minimal C example: build a market context through the wickra-copilot C ABI. */
@@ -108,89 +99,49 @@ int32_t        wickra_copilot_command(WickraCopilot *handle,
 const char    *wickra_copilot_version(void);
 ```
 
-- **`wickra_copilot_new`** builds a copilot from a spec JSON (`""` or `"{}"` for
-  an empty handle whose spec is set later). Returns `NULL` if the argument is
-  null, not UTF-8, or not a valid spec.
-- **`wickra_copilot_free`** destroys a handle (null is a no-op).
-- **`wickra_copilot_command`** applies a command JSON and writes the response
-  JSON into the caller's buffer using a length-out protocol (below).
-- **`wickra_copilot_version`** returns a static, NUL-terminated version string
-  (do not free).
+`wickra_copilot_new` answers `NULL` to a spec it cannot read; `"{}"` makes a copilot
+without one, for `set_spec` later. `wickra_copilot_free(NULL)` does nothing, and the
+version string is not to be freed. The text of an answer is fetched in two steps:
 
-### Command / response protocol
+```c
+int32_t len = wickra_copilot_command(c, cmd, NULL, 0);      /* without the NUL */
+char *facts = malloc((size_t)len + 1);
+wickra_copilot_command(c, cmd, facts, (size_t)len + 1);     /* a buffer of that size at once saves the first call */
+/* len < 0: -1 a null pointer, -2 cmd is not UTF-8, -3 a panic was caught */
+```
 
-Everything after construction goes through `wickra_copilot_command`. Commands are
-JSON objects with a `"cmd"` field: `set_spec`, `build_context`, `facts`, `query`,
-`reset`, `version`. Responses are JSON, e.g. a `MarketContext` for
-`build_context`/`facts`, `{"tool_calls":[...]}` for `query`, `{"version":...}`
-for `version`, or `{"ok":true}` for a mutation. A bad spec or unknown command
-comes back in-band as `{"ok":false,"error":...}`.
-
-The response is returned via a caller-owned buffer with a length-out protocol —
-the callee never allocates memory the caller must free:
-
-1. Call with `out = NULL`, `cap = 0` to learn the response length `len`
-   (excluding the terminating NUL).
-2. Allocate `len + 1` bytes and call again; the response plus a NUL is written.
-
-Whenever `len < cap`, the response is written on that call, so a
-sufficiently-large buffer needs only one call.
-
-A mutating command (`set_spec`, `build_context`, `reset`) is executed exactly
-once across those calls: the handle caches the response it has computed but not
-yet delivered, and a repeated call with the same command bytes reuses it
-instead of re-executing. Once the response has been written to a buffer the
-cache is cleared, so the next identical command executes freshly.
-
-Return codes:
-
-| Return   | Meaning                                             |
-|----------|-----------------------------------------------------|
-| `>= 0`   | Response length in bytes (excluding the NUL).       |
-| `-1`     | A required pointer (`handle` or `cmd_json`) is null. |
-| `-2`     | `cmd_json` is not valid UTF-8.                       |
-| `-3`     | A panic was caught at the boundary.                 |
-
-Domain errors (a bad spec, an unknown command) are **not** negative — they come
-back in-band as `{"ok":false,"error":...}` JSON in the buffer.
+The context is built once for both steps: the handle keeps an answer that was asked for
+but not collected, and hands it out when the same command comes again. A spec or command
+that is wrong is reported inside the JSON, as `{"ok":false,"error":...}`. Which commands
+there are and what they return:
+[ARCHITECTURE.md](https://github.com/wickra-lib/wickra-copilot/blob/main/docs/ARCHITECTURE.md#the-command-protocol).
 
 ### C++
 
-`include/wickra_copilot.hpp` is a header-only C++17 hull over the same four
-functions: `wickra::Copilot` owns and frees the handle, `command` runs the
-length-out protocol for you, and a negative return becomes a
-`wickra::CopilotError`. In-band refusals (`{"ok":false,...}`) are returned as
-strings, not thrown. `examples/c/context.cpp` builds against it.
+`wickra_copilot.hpp` needs C++17 and nothing to link beyond the C library.
+`wickra::Copilot` frees its handle by itself and its `command` returns a `std::string`; a
+negative code is thrown as `wickra::CopilotError`, while `{"ok":false,...}` stays an
+ordinary answer.
+[`context.cpp`](https://github.com/wickra-lib/wickra-copilot/blob/main/examples/c/context.cpp)
+shows it.
 
 ### Header generation
 
-`include/wickra_copilot.h` is generated with [cbindgen] and committed; CI fails
-if it drifts from the source. Regenerate after changing the ABI:
-
 ```sh
+# after a change to the ABI; CI holds the committed header against a new one
 cbindgen --config cbindgen.toml --crate wickra-copilot-c --output include/wickra_copilot.h
 ```
 
 ## Benchmark
 
-Every binding forwards to the same data-driven Rust core, so what this one adds is
-the call overhead of the C ABI itself, not a different result. The core's throughput is
-measured by the repository's benchmark suite and the nightly `bench.yml` run; the
-numbers, the machine and how to reproduce them are in the repository
-[BENCHMARKS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/BENCHMARKS.md).
+All six facts of one symbol take the core about 3.1 µs, those of a hundred symbols about
+0.27 ms: [BENCHMARKS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/BENCHMARKS.md).
 
 ## Documentation
 
-The full guide, the spec reference and the API documentation live in the main
-repository and the documentation site:
-
-- **Repository:** <https://github.com/wickra-lib/wickra-copilot>
-- **Docs** (guides, spec reference, cookbook): <https://copilot.wickra.org>
-- **Runnable example:** [`examples/c/`](https://github.com/wickra-lib/wickra-copilot/tree/main/examples/c)
-
-Wickra Copilot ships native bindings for Python, Node.js, WASM and Rust, plus a C ABI hub that any
-C-capable language (C, C++, C#, Go, Java, R) links against — all forwarding to the
-same data-driven, `unsafe`-forbidden Rust core.
+- **C and C++ API page:** <https://copilot.wickra.org/api/c>
+- **Examples:** [`context.c` and `context.cpp`](https://github.com/wickra-lib/wickra-copilot/tree/main/examples/c)
+- **From which value on something is a fact:** [FACTS.md](https://github.com/wickra-lib/wickra-copilot/blob/main/docs/FACTS.md#thresholds-at-a-glance)
 
 ## Security
 

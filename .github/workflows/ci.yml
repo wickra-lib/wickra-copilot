@@ -21,7 +21,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         features: ["--all-features", "--no-default-features"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30 # backstop against a wedged job, not a budget
@@ -105,7 +105,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: taiki-e/install-action@5488ac5a951645ce95062214902ac4b6bc1a1037 # v2.87.32
+      - uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-deny
       - run: cargo deny check
@@ -136,7 +136,7 @@ jobs:
       # scanner, so the format is stated explicitly instead of renaming them. A
       # new file there needs a line here.
       - name: osv-scanner
-        uses: google/osv-scanner-action/osv-scanner-action@b1d267aea5211fa648d9d442fa64b90dbdcbdd36 # v2.7.0
+        uses: google/osv-scanner-action/osv-scanner-action@32d3cd482bdadfb38b186c0ad1b031902d55d932 # v2.7.1
         with:
           scan-args: |-
             --recursive
@@ -160,7 +160,7 @@ jobs:
           components: llvm-tools-preview
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@5488ac5a951645ce95062214902ac4b6bc1a1037 # v2.87.32
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-llvm-cov
       # The deterministic core is wickra-copilot-core: the fact derivations and the context fold.
@@ -172,6 +172,7 @@ jobs:
           --lcov --output-path lcov.info
       - name: Upload to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        if: ${{ !startsWith(github.head_ref, 'release/') && !startsWith(github.event.head_commit.message, 'release:') }}
         with:
           files: lcov.info
           # An organization-level upload token carries no repository identity,
@@ -198,7 +199,7 @@ jobs:
         with:
           workspaces: fuzz
       - name: Install cargo-fuzz
-        uses: taiki-e/install-action@5488ac5a951645ce95062214902ac4b6bc1a1037 # v2.87.32
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cargo-fuzz
       - name: Fuzz build_context (30 s)
@@ -220,7 +221,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]
         python-version: ["3.9", "3.11", "3.12", "3.13"]
         # GitHub builds no Python 3.9 for Ubuntu 26.04, the image ubuntu-latest
         # moves to from 2026-10-19 (3.9 is end-of-life), so the floor's Linux
@@ -279,7 +280,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
         node-version: ["22", "24"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30 # backstop against a wedged job, not a budget
@@ -357,7 +358,7 @@ jobs:
           targets: wasm32-unknown-unknown
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Install wasm-pack
-        uses: taiki-e/install-action@5488ac5a951645ce95062214902ac4b6bc1a1037 # v2.87.32
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: wasm-pack
       - name: Build the wasm binding (web target)
@@ -403,7 +404,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30 # backstop against a wedged job, not a budget
     steps:
@@ -413,7 +414,7 @@ jobs:
       - uses: ./.github/actions/setup-rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Install cbindgen
-        uses: taiki-e/install-action@5488ac5a951645ce95062214902ac4b6bc1a1037 # v2.87.32
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         with:
           tool: cbindgen
           # install-action ships no cbindgen and falls back to cargo-binstall. Its
@@ -449,14 +450,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30 # backstop against a wedged job, not a budget
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "stable"
           cache: false
@@ -508,7 +509,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45 # backstop against a wedged job, not a budget
     steps:
@@ -517,7 +518,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup-rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: "8.0.x"
       # The test project copies the native library from target/release (see the
@@ -533,7 +534,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45 # backstop against a wedged job, not a budget
     steps:
@@ -545,7 +546,7 @@ jobs:
       # The pom points native.lib.dir at target/debug, so build the debug profile.
       - name: Build the C ABI library
         run: cargo build -p wickra-copilot-c
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "25"
@@ -576,7 +577,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30 # backstop against a wedged job, not a budget
     env:
@@ -679,7 +680,7 @@ jobs:
       - uses: ./.github/actions/setup-rust
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: Install cargo-semver-checks
-        uses: taiki-e/install-action@5488ac5a951645ce95062214902ac4b6bc1a1037 # v2.87.32
+        uses: taiki-e/install-action@fe3acb53a98b62c772db35de75ce0e4595e7ca8c # v2.90.8
         timeout-minutes: 10 # fail fast on a stuck download instead of hanging the job
         with:
           tool: cargo-semver-checks
@@ -896,7 +897,7 @@ jobs:
           rm -f module-check.mjs
           echo "checked $count WASM .html module script(s)"
 
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: "1.23"
           cache: false
@@ -908,7 +909,7 @@ jobs:
           echo "$out" | grep -q "wickra-copilot $EXAMPLE_VERSION"
           echo "$out" | grep -q 'facts'
 
-      - uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "22"
@@ -942,7 +943,7 @@ jobs:
             echo "$out" | grep -q "wickra-copilot $EXAMPLE_VERSION"
             echo "$out" | grep -q 'facts'
 
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: "8.0.x"
       - name: C#
@@ -982,6 +983,334 @@ jobs:
       - name: The R wrapper matches the C ABI header
         run: python scripts/check_r_abi_skew.py
 
+  # GitHub has few macOS machines and drops a job that waits too long for one, so macOS
+  # gets a single job after the merge instead of a cell in every matrix above. It runs
+  # their steps one after another; keep both in step. release.yml publishes only once
+  # this run is green on the tagged commit.
+  macos:
+    if: github.event_name == 'push'
+    name: macOS (every test and binding)
+    runs-on: macos-latest
+    timeout-minutes: 90 # backstop against a wedged job, not a budget
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-rust
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      # test
+      - run: cargo build --workspace --all-features --exclude wickra-copilot-python --exclude wickra-copilot-c
+        env:
+          RUSTFLAGS: "-C debuginfo=0"
+      - run: cargo test --workspace --all-features --exclude wickra-copilot-python --exclude wickra-copilot-c
+        env:
+          RUSTFLAGS: "-C debuginfo=0"
+      - run: cargo build --workspace --no-default-features --exclude wickra-copilot-python --exclude wickra-copilot-c
+        env:
+          RUSTFLAGS: "-C debuginfo=0"
+      - run: cargo test --workspace --no-default-features --exclude wickra-copilot-python --exclude wickra-copilot-c
+        env:
+          RUSTFLAGS: "-C debuginfo=0"
+      # python
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.9"
+      - name: Install Python dev dependencies (Python 3.9)
+        shell: bash
+        run: |
+          # Hash-locked dev tooling, split by Python version: a resolution for
+          # 3.9 is not one for 3.13, and the 3.9 lock carries no pytest (see
+          # ci-dev-py39.in). Refresh both with scripts/update-lockfiles.sh.
+          if [ "$PYTHON_VERSION" = "3.9" ]; then
+            python -m pip install --require-hashes -r .github/requirements/ci-dev-py39.txt
+          else
+            python -m pip install --require-hashes -r .github/requirements/ci-dev-py3.txt
+          fi
+        env:
+          PYTHON_VERSION: "3.9"
+      - run: maturin build --out dist
+        working-directory: bindings/python
+      - run: python -m pip install --no-index --find-links bindings/python/dist wickra-copilot
+      - name: Test the binding (Python 3.9)
+        shell: bash
+        run: |
+          if [ "$PYTHON_VERSION" = "3.9" ]; then
+            python bindings/python/tests/run_without_pytest.py
+          else
+            pytest bindings/python/tests -q
+          fi
+        env:
+          PYTHON_VERSION: "3.9"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install Python dev dependencies (Python 3.11)
+        shell: bash
+        run: |
+          # Hash-locked dev tooling, split by Python version: a resolution for
+          # 3.9 is not one for 3.13, and the 3.9 lock carries no pytest (see
+          # ci-dev-py39.in). Refresh both with scripts/update-lockfiles.sh.
+          if [ "$PYTHON_VERSION" = "3.9" ]; then
+            python -m pip install --require-hashes -r .github/requirements/ci-dev-py39.txt
+          else
+            python -m pip install --require-hashes -r .github/requirements/ci-dev-py3.txt
+          fi
+        env:
+          PYTHON_VERSION: "3.11"
+      - run: maturin build --out dist
+        working-directory: bindings/python
+      - run: python -m pip install --no-index --find-links bindings/python/dist wickra-copilot
+      - name: Test the binding (Python 3.11)
+        shell: bash
+        run: |
+          if [ "$PYTHON_VERSION" = "3.9" ]; then
+            python bindings/python/tests/run_without_pytest.py
+          else
+            pytest bindings/python/tests -q
+          fi
+        env:
+          PYTHON_VERSION: "3.11"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install Python dev dependencies (Python 3.12)
+        shell: bash
+        run: |
+          # Hash-locked dev tooling, split by Python version: a resolution for
+          # 3.9 is not one for 3.13, and the 3.9 lock carries no pytest (see
+          # ci-dev-py39.in). Refresh both with scripts/update-lockfiles.sh.
+          if [ "$PYTHON_VERSION" = "3.9" ]; then
+            python -m pip install --require-hashes -r .github/requirements/ci-dev-py39.txt
+          else
+            python -m pip install --require-hashes -r .github/requirements/ci-dev-py3.txt
+          fi
+        env:
+          PYTHON_VERSION: "3.12"
+      - run: maturin build --out dist
+        working-directory: bindings/python
+      - run: python -m pip install --no-index --find-links bindings/python/dist wickra-copilot
+      - name: Test the binding (Python 3.12)
+        shell: bash
+        run: |
+          if [ "$PYTHON_VERSION" = "3.9" ]; then
+            python bindings/python/tests/run_without_pytest.py
+          else
+            pytest bindings/python/tests -q
+          fi
+        env:
+          PYTHON_VERSION: "3.12"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Install Python dev dependencies (Python 3.13)
+        shell: bash
+        run: |
+          # Hash-locked dev tooling, split by Python version: a resolution for
+          # 3.9 is not one for 3.13, and the 3.9 lock carries no pytest (see
+          # ci-dev-py39.in). Refresh both with scripts/update-lockfiles.sh.
+          if [ "$PYTHON_VERSION" = "3.9" ]; then
+            python -m pip install --require-hashes -r .github/requirements/ci-dev-py39.txt
+          else
+            python -m pip install --require-hashes -r .github/requirements/ci-dev-py3.txt
+          fi
+        env:
+          PYTHON_VERSION: "3.13"
+      - run: maturin build --out dist
+        working-directory: bindings/python
+      - run: python -m pip install --no-index --find-links bindings/python/dist wickra-copilot
+      - name: Test the binding (Python 3.13)
+        shell: bash
+        run: |
+          if [ "$PYTHON_VERSION" = "3.9" ]; then
+            python bindings/python/tests/run_without_pytest.py
+          else
+            pytest bindings/python/tests -q
+          fi
+        env:
+          PYTHON_VERSION: "3.13"
+      # node
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: bindings/node/package-lock.json
+      - name: Install Node dependencies (Node 22)
+        run: cd bindings/node && npm ci --no-audit --no-fund
+      - name: Build native module (Node 22)
+        run: cd bindings/node && npx napi build --platform --release
+      - name: Run Node tests (Node 22)
+        run: cd bindings/node && node --test
+      - name: The npm tarball carries the module it promises (Node 22)
+        shell: bash
+        working-directory: bindings/node
+        run: |
+          # The ${...} below are JavaScript template literals inside node -e,
+          # not shell expansions -- single quotes are what keeps the shell out
+          # of them. The reason goes on its own line: shellcheck reads anything
+          # after the directive as further directives and reports SC1072 on it.
+          # shellcheck disable=SC2016
+          npm pack --dry-run --json | node -e '
+            const chunks = [];
+            process.stdin.on("data", c => chunks.push(c)).on("end", () => {
+              const pkg = JSON.parse(chunks.join(""))[0];
+              const names = pkg.files.map(f => f.path);
+              const required = ["index.js", "index.d.ts", "package.json"];
+              const missing = required.filter(n => !names.includes(n));
+              if (!names.some(n => n.endsWith(".node"))) missing.push("the native .node binary");
+              if (missing.length) {
+                console.error(`::error::${pkg.name} would publish without ${missing.join(", ")}`);
+                process.exit(1);
+              }
+              console.log(`${pkg.name}: ${names.length} files, entry points present`);
+            });'
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: bindings/node/package-lock.json
+      - name: Install Node dependencies (Node 24)
+        run: cd bindings/node && npm ci --no-audit --no-fund
+      - name: Build native module (Node 24)
+        run: cd bindings/node && npx napi build --platform --release
+      - name: Run Node tests (Node 24)
+        run: cd bindings/node && node --test
+      - name: The npm tarball carries the module it promises (Node 24)
+        shell: bash
+        working-directory: bindings/node
+        run: |
+          # The ${...} below are JavaScript template literals inside node -e,
+          # not shell expansions -- single quotes are what keeps the shell out
+          # of them. The reason goes on its own line: shellcheck reads anything
+          # after the directive as further directives and reports SC1072 on it.
+          # shellcheck disable=SC2016
+          npm pack --dry-run --json | node -e '
+            const chunks = [];
+            process.stdin.on("data", c => chunks.push(c)).on("end", () => {
+              const pkg = JSON.parse(chunks.join(""))[0];
+              const names = pkg.files.map(f => f.path);
+              const required = ["index.js", "index.d.ts", "package.json"];
+              const missing = required.filter(n => !names.includes(n));
+              if (!names.some(n => n.endsWith(".node"))) missing.push("the native .node binary");
+              if (missing.length) {
+                console.error(`::error::${pkg.name} would publish without ${missing.join(", ")}`);
+                process.exit(1);
+              }
+              console.log(`${pkg.name}: ${names.length} files, entry points present`);
+            });'
+      # c-abi
+      - name: Build the C ABI library (cdylib + staticlib)
+        run: cargo build -p wickra-copilot-c --release
+      - name: Rust unit tests
+        run: cargo test -p wickra-copilot-c
+      - name: Build and run the C example (CMake + ctest)
+        shell: bash
+        run: |
+          cmake -S examples/c -B examples/c/build
+          cmake --build examples/c/build --config Release
+          ctest --test-dir examples/c/build -C Release --output-on-failure
+      # go
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "stable"
+          cache: false
+      - name: Build the C ABI library
+        run: cargo build -p wickra-copilot-c --release
+      - name: Vendored header in sync with the C ABI
+        shell: bash
+        run: |
+          if ! diff -u bindings/c/include/wickra_copilot.h bindings/go/include/wickra_copilot.h; then
+            echo "::error::bindings/go/include/wickra_copilot.h is stale — copy bindings/c/include/wickra_copilot.h over it"
+            exit 1
+          fi
+      - name: Stage the native library
+        shell: bash
+        run: |
+          case "$RUNNER_ARCH" in
+            X64) arch=amd64 ;;
+            ARM64) arch=arm64 ;;
+            *) echo "::error::unsupported RUNNER_ARCH '$RUNNER_ARCH'"; exit 1 ;;
+          esac
+          case "$RUNNER_OS" in
+            Linux)   dir="linux_$arch";   lib=target/release/libwickra_copilot.so ;;
+            macOS)   dir="darwin_$arch";  lib=target/release/libwickra_copilot.dylib ;;
+            Windows) dir="windows_$arch"; lib=target/release/wickra_copilot.dll ;;
+          esac
+          mkdir -p "bindings/go/lib/$dir"
+          cp "$lib" "bindings/go/lib/$dir/"
+          echo "WICKRA_GO_LIBDIR=$PWD/bindings/go/lib/$dir" >> "$GITHUB_ENV"
+      - name: Check gofmt
+        shell: bash
+        run: |
+          unformatted="$(gofmt -l bindings/go)"
+          if [ -n "$unformatted" ]; then
+            echo "gofmt needed on:"; echo "$unformatted"; exit 1
+          fi
+      - name: Vet and test the Go binding
+        shell: bash
+        run: |
+          export PATH="$WICKRA_GO_LIBDIR:$PATH"
+          cd bindings/go
+          go vet ./...
+          go test ./...
+      # csharp
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "8.0.x"
+      - name: Test the C# binding
+        run: dotnet test bindings/csharp/WickraCopilot.Tests/WickraCopilot.Tests.csproj -c Release
+      # java
+      - name: Build the C ABI library
+        run: cargo build -p wickra-copilot-c
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Cache the Maven repository
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: setup-java-${{ runner.os }}-${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            setup-java-${{ runner.os }}-${{ runner.arch == 'ARM64' && 'arm64' || 'x64' }}-maven-
+      - name: Test the Java binding
+        uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4.0.0
+        with:
+          timeout_minutes: 30
+          max_attempts: 2
+          retry_wait_seconds: 30
+          shell: bash
+          command: mvn -B -f bindings/java test
+      # r
+      - name: Build the C ABI library
+        run: cargo build -p wickra-copilot-c --release
+        env:
+          WKCOPILOT_INC: "${{ github.workspace }}/bindings/c/include"
+          WKCOPILOT_LIB: "${{ github.workspace }}/target/release"
+      - uses: r-lib/actions/setup-r@f9a764fea8d5c63df6ef9a5c7795bf7deb5d7e05 # v2.14.0
+        with:
+          r-version: "release"
+          use-public-rspm: true
+      - name: Install and test the R binding
+        shell: bash
+        # github.workspace is a backslash path on Windows; Makevars(.win) (sh) and
+        # mingw need forward slashes. The Makevars do not bake an rpath, so the
+        # native library must be on the loader path at run time.
+        run: |
+          export WKCOPILOT_INC="${WKCOPILOT_INC//\\//}"
+          export WKCOPILOT_LIB="${WKCOPILOT_LIB//\\//}"
+          if command -v cygpath >/dev/null 2>&1; then
+            WKCOPILOT_LIB_UNIX=$(cygpath -u "$WKCOPILOT_LIB")
+            export PATH="$WKCOPILOT_LIB_UNIX:$PATH"
+          else
+            export LD_LIBRARY_PATH="$WKCOPILOT_LIB:$LD_LIBRARY_PATH"
+            export DYLD_LIBRARY_PATH="$WKCOPILOT_LIB:$DYLD_LIBRARY_PATH"
+          fi
+          R CMD INSTALL bindings/r
+          Rscript bindings/r/tests/run_tests.R
+        env:
+          WKCOPILOT_INC: "${{ github.workspace }}/bindings/c/include"
+          WKCOPILOT_LIB: "${{ github.workspace }}/target/release"
+
   # One stable check name for branch protection: green only when every job
   # above succeeded or was skipped by its own condition. The advisory link
   # checks are left out on purpose -- an outside outage must not hold a merge.
@@ -1009,6 +1338,7 @@ jobs:
       - python-wheel-container-smoke
       - examples
       - binding-surface
+      - macos
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
