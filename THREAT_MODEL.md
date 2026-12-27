@@ -21,16 +21,16 @@ makes an **outbound network request** to a user-configured endpoint.
   feeds must always produce the same context, in every language, and identically
   between the parallel and sequential builds.
 - The **host process** embedding a binding. Building a context must not be able to
-  take it down (panic across FFI, unbounded allocation) or read memory it should
-  not.
+  take it down (a panic, an unbounded allocation) or read memory it should not.
 
 ## Trust boundaries
 
 - **Caller → core.** Everything arriving through `Copilot::command` (spec, feed
   snapshots, command) is untrusted and validated before use.
-- **Binding → C ABI hub.** The hub is the one place `unsafe` is allowed. It wraps
-  every call in `catch_unwind`, guards null pointers, and uses a length-out buffer
-  protocol so no panic or invalid pointer crosses into C / Go / C# / Java / R.
+- **Binding → C ABI hub.** The hub is the one place `unsafe` is allowed. It turns null
+  pointers away and uses a length-out buffer protocol. A panic would not reach C / Go /
+  C# / Java / R as an unwind but end the process, because releases are built with
+  `panic = "abort"`.
 - **Exchange feed → facts.** The order-book, trade, funding, open-interest and
   liquidation streams sourced through `wickra-exchange` are public market data;
   they add a network read but no credentials or orders, and their contents are
@@ -47,8 +47,8 @@ makes an **outbound network request** to a user-configured endpoint.
 - The API key is read from the environment only, never logged, never written to a
   committed file, and transmitted only to the configured LLM `base_url`.
 - `unsafe_code = "forbid"` workspace-wide; only `bindings/c` re-allows it locally.
-- No panic crosses the FFI boundary; errors are returned as JSON, never as an
-  abort.
+- Input that cannot be used is reported as an error in JSON. A panic on such input would
+  stop the host program, so the parsers and the context build are fuzzed for it in CI.
 - Parsing is bounded and total — a hostile spec or feed snapshot yields an error,
   not an unbounded allocation or a hang.
 - The context build is deterministic: the same feeds and spec always yield the
